@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>몬티 홀과 생일 문제</title>
+<meta name="description" content="직관이 틀리는 확률 문제 두 개를 직접 해 보고 수백 번 돌려 확인합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #0b0c13; --ink: #eef0f8; --dim: #a9aec6; --gold: #ffd98a; --line: rgba(255,255,255,.14); --card: rgba(16,18,30,.8); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: "Noto Sans KR", system-ui, sans-serif; overflow: hidden; }
+canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 34px rgba(0,0,0,.4); }
+#head { position: fixed; left: 14px; top: 14px; padding: 12px 16px; max-width: min(360px, 62vw); pointer-events: none; }
+#head h1 { margin: 0; font: 700 22px "Gowun Batang", serif; color: var(--gold); }
+#head p { margin: 4px 0 0; font-size: 12.5px; color: var(--dim); line-height: 1.5; }
+#panel { position: fixed; right: 14px; top: 14px; width: 292px; max-height: calc(100% - 28px); overflow: auto; padding: 14px 16px 16px; }
+#panel h2 { margin: 14px 0 8px; font-size: 12px; font-weight: 700; color: var(--gold); letter-spacing: .04em; }
+#panel h2:first-child { margin-top: 0; }
+.row { margin: 9px 0; font-size: 13px; }
+.row label { display: flex; justify-content: space-between; gap: 8px; color: var(--dim); margin-bottom: 4px; }
+.row label b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; accent-color: var(--gold); margin: 0; }
+select { width: 100%; padding: 8px 10px; border-radius: 10px; background: #171a2a; color: var(--ink); border: 1px solid var(--line); font: inherit; }
+.btns { display: flex; flex-wrap: wrap; gap: 7px; margin: 9px 0; }
+button.b { flex: 1 1 auto; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: #1b1e30; color: var(--ink); font: 500 13px "Noto Sans KR", sans-serif; cursor: pointer; }
+button.b:hover { background: #262a42; }
+button.b.pri { background: var(--gold); color: #17140a; border-color: transparent; font-weight: 700; }
+button.b.on { outline: 2px solid var(--gold); }
+.stat { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,.09); color: var(--dim); }
+.stat b { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+.note { font-size: 12.5px; color: var(--dim); line-height: 1.65; margin: 8px 0 0; }
+.note b { color: var(--gold); font-weight: 700; }
+#info { position: fixed; left: 14px; bottom: 14px; width: min(430px, calc(100% - 28px)); padding: 12px 16px; font-size: 13.5px; line-height: 1.7; color: #d5d9ea; }
+#info h3 { margin: 0 0 4px; font: 700 15px "Gowun Batang", serif; color: var(--gold); cursor: pointer; display: flex; justify-content: space-between; }
+#info.min > div { display: none; }
+#info b { color: var(--gold); }
+#panelBtn { display: none; }
+canvas.chart { width: 100%; height: 90px; background: #10121e; border-radius: 10px; border: 1px solid var(--line); display: block; margin-top: 8px; }
+@media (max-width: 760px) {
+  #panel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 44vh; }
+  #panel.min { max-height: 46px; overflow: hidden; }
+  #panelBtn { display: block; position: sticky; top: -14px; margin: -14px -16px 8px; padding: 12px 16px; width: calc(100% + 32px); background: #14172a; border: 0; border-bottom: 1px solid var(--line); color: var(--gold); font: 700 13px "Noto Sans KR"; text-align: left; z-index: 2; }
+  #head p { display: none; }
+  #info { top: 66px; bottom: auto; left: 8px; width: calc(100% - 16px); font-size: 12.5px; }
+  #head { left: 8px; top: 8px; }
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="head" class="card"><h1>몬티 홀과 생일 문제</h1><p>직관이 틀리는 확률 문제 두 개를 직접 해 보고 수백 번 돌려 확인합니다.</p></div>
+<div id="panel" class="card"><button id="panelBtn">⚙ 조절판 접기 · 펴기</button></div>
+<div id="info" class="card"><h3><span>ⓘ 직관은 확률에 약하다</span><span>▾</span></h3><div><b>몬티 홀 문제</b>는 미국 퀴즈 쇼에서 나왔습니다. 문 셋 가운데 하나를 고르면 답을 아는 사회자가 염소가 있는 문을 열어 보이고, 바꿀 기회를 줍니다. 남은 문이 둘이니 반반 같지만 바꾸면 <b>2/3</b>, 지키면 1/3 의 확률로 이깁니다. 사회자가 여는 문은 아무 문이 아니라 내 첫 선택에 따라 정해지기 때문입니다(조건부확률). <b>생일 문제</b>는 한 반에 생일이 같은 두 사람이 있을 확률을 묻습니다. 여사건으로 계산하면 23명에서 50.7%, 40명이면 89%, 57명이면 99%입니다.</div></div>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+// ───────── 공용 틀: 장면 · 조명 · 조절판 ─────────
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b0c13);
+const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.05, 400);
+const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.dampingFactor = 0.08;
+scene.add(new THREE.HemisphereLight(0xfff1dc, 0x2b2a33, 1.15));
+const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(6, 12, 9); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 50 }); sun.shadow.bias = -0.0004;
+scene.add(sun); scene.add(sun.target);
+const fill = new THREE.PointLight(0xffc98a, 30, 60, 1.6); fill.position.set(-8, 6, -6); scene.add(fill);
+addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); refit(); });
+// 세로로 좁은 화면에서는 가로가 잘리지 않게 카메라를 그만큼 뒤로 뺀다
+let fitK = 1;
+function refit(fresh) {
+  if (fresh) fitK = 1;
+  const k = Math.max(1, Math.min(2.3, 0.95 / camera.aspect)), d = camera.position.clone().sub(controls.target).multiplyScalar(k / fitK);
+  camera.position.copy(controls.target).add(d); fitK = k;
+}
+
+const GOLD = 0xffd98a, SKY = 0x8fd0ff, PINK = 0xff8fb8, MINT = 0x8be8b0, LILAC = 0xc9b0ff, SLATE = 0x30323f;
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.15, ...o });
+function addFloor(y = 0, size = 60) {
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(size, size), std(0x15161d, { roughness: 0.9 }));
+  f.rotation.x = -Math.PI / 2; f.position.y = y; f.receiveShadow = true; scene.add(f);
+  const g = new THREE.GridHelper(size, size, 0x5a4c36, 0x24252f); g.position.y = y + 0.002; scene.add(g);
+  return f;
+}
+function textSprite(text, color = "#eef0f8", h = 0.5) {
+  const cv = document.createElement("canvas"), g = cv.getContext("2d"), F = '700 64px "Noto Sans KR", sans-serif';
+  g.font = F; cv.width = Math.ceil(g.measureText(text).width) + 24; cv.height = 84;
+  g.font = F; g.fillStyle = color; g.textBaseline = "middle"; g.textAlign = "center"; g.fillText(text, cv.width / 2, 44);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+  s.scale.set(h * cv.width / cv.height, h, 1); return s;
+}
+function clearGroup(g) { for (const o of [...g.children]) { g.remove(o); o.traverse?.((m) => { m.geometry?.dispose(); if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => { x.map?.dispose(); x.dispose(); }); }); } }
+
+const panel = document.getElementById("panel");
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+let btnRow = null;
+const ui = {
+  head(t) { btnRow = null; panel.appendChild(el("h2", "", t)); },
+  slider(label, min, max, step, val, fmt, fn) {
+    btnRow = null; const r = el("div", "row"), lb = el("label", "", `<span>${label}</span><b></b>`), inp = el("input");
+    Object.assign(inp, { type: "range", min, max, step, value: val }); r.append(lb, inp); panel.appendChild(r);
+    const show = () => { lb.lastChild.textContent = fmt(+inp.value); };
+    inp.addEventListener("input", () => { show(); fn(+inp.value); }); show();
+    return { get: () => +inp.value, set(v, fire = false) { inp.value = v; show(); if (fire) fn(+inp.value); }, row: r };
+  },
+  select(label, opts, val, fn) {
+    btnRow = null; const r = el("div", "row"), s = el("select");
+    r.appendChild(el("label", "", `<span>${label}</span>`));
+    for (const [v, t] of opts) { const o = el("option", "", t); o.value = v; s.appendChild(o); }
+    s.value = val; s.addEventListener("change", () => fn(s.value)); r.appendChild(s); panel.appendChild(r);
+    return { get: () => s.value, set(v) { s.value = v; } };
+  },
+  button(label, fn, pri = false) {
+    if (!btnRow) { btnRow = el("div", "btns"); panel.appendChild(btnRow); }
+    const b = el("button", "b" + (pri ? " pri" : ""), label); b.addEventListener("click", () => fn(b)); btnRow.appendChild(b); return b;
+  },
+  toggle(label, val, fn) { const b = ui.button(label, () => { val = !val; b.classList.toggle("on", val); fn(val); }); b.classList.toggle("on", val); return { get: () => val, set(v) { val = v; b.classList.toggle("on", v); } }; },
+  stat(label) { btnRow = null; const s = el("div", "stat", `<span>${label}</span><b>–</b>`); panel.appendChild(s); return (t) => { s.lastChild.textContent = t; }; },
+  note(html) { btnRow = null; const n = el("p", "note", html); panel.appendChild(n); return n; },
+  chart() { btnRow = null; const c = el("canvas", "chart"); c.width = 520; c.height = 180; panel.appendChild(c); return c; },
+};
+// 좁은 화면에서 조절판을 펴면 그 높이만큼 장면을 위로 올려 가려지지 않게 한다
+function viewShift() {
+  const open = innerWidth < 760 && !panel.classList.contains("min");
+  if (open) camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(panel.offsetHeight * 0.42), innerWidth, innerHeight); else camera.clearViewOffset();
+}
+document.getElementById("panelBtn").onclick = () => { panel.classList.toggle("min"); viewShift(); };
+addEventListener("resize", viewShift);
+const infoEl = document.getElementById("info"); infoEl.querySelector("h3").onclick = () => infoEl.classList.toggle("min");
+if (innerWidth < 760) { infoEl.classList.add("min"); panel.classList.add("min"); }
+const frames = []; const onFrame = (f) => frames.push(f);
+const clock = new THREE.Clock();
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  for (const f of frames) f(dt, t);
+  controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
+}
+
+// ───────── 체험관 ─────────
+addFloor(0, 80);
+const gM = new THREE.Group(), gB = new THREE.Group(); scene.add(gM, gB);
+const narrow = () => innerWidth / innerHeight < 0.8;
+let mode = "monty";
+const sections = { monty: [], bday: [] };
+const sect = (k, f) => { const a = panel.children.length; f(); for (let i = a; i < panel.children.length; i++) sections[k].push(panel.children[i]); };
+function drawLines(cv, series, dashes, xmax, xlab) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, L = 46, R = 12, T = 12, B = 28;
+  g.clearRect(0, 0, W, H); g.fillStyle = "#12141f"; g.fillRect(0, 0, W, H);
+  const X = (x) => L + (x / xmax) * (W - L - R), Y = (v) => T + (1 - v) * (H - T - B);
+  g.font = "600 18px sans-serif"; g.textBaseline = "middle"; g.fillStyle = "#9aa0b8"; g.strokeStyle = "rgba(255,255,255,.12)"; g.lineWidth = 1;
+  for (const v of [0, 0.5, 1]) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.textAlign = "right"; g.fillText(v * 100 + "%", L - 6, Y(v)); }
+  g.textAlign = "center"; g.fillText(xlab, (L + W - R) / 2, H - 12); g.textAlign = "right"; g.fillText(String(xmax), W - R, H - 12);
+  for (const [v, c] of dashes) { g.strokeStyle = c; g.setLineDash([6, 5]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.setLineDash([]); }
+  for (const s of series) {
+    if (s.dots) { g.fillStyle = s.c; for (const [x, v] of s.p) { g.beginPath(); g.arc(X(x), Y(v), 5, 0, 7); g.fill(); } continue; }
+    if (s.vline != null) { g.strokeStyle = s.c; g.lineWidth = 2; g.beginPath(); g.moveTo(X(s.vline), T); g.lineTo(X(s.vline), H - B); g.stroke(); continue; }
+    g.strokeStyle = s.c; g.lineWidth = 2.5; g.beginPath(); s.p.forEach(([x, v], i) => { i ? g.lineTo(X(x), Y(v)) : g.moveTo(X(x), Y(v)); }); g.stroke();
+  }
+}
+
+// ───────── 몬티 홀 ─────────
+let nD = 3, doors = [], car = 0, pick = -1, other = -1, phase = "pick", fast = false;
+const st = { sw: [0, 0], stay: [0, 0], hs: [], hk: [] };   // [판 수, 이긴 수], 승률 기록
+const DWD = 1.25, DHT = 2.3;
+function makeCar() {
+  const g = new THREE.Group(), m = std(0xffc94a, { metalness: 0.5, roughness: 0.3 });
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.26, 0.48), m); b.position.y = 0.3; const c = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.22, 0.42), std(0x9fd4ff, { metalness: 0.4, roughness: 0.2 })); c.position.set(-0.04, 0.54, 0);
+  g.add(b, c); for (const [x, z] of [[-0.3, 0.25], [0.3, 0.25], [-0.3, -0.25], [0.3, -0.25]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 16), std(0x1a1a1a)); w.rotation.x = Math.PI / 2; w.position.set(x, 0.13, z); g.add(w); }
+  return g;
+}
+function makeGoat() {
+  const g = new THREE.Group(), m = std(0xf1ede2, { roughness: 0.9 }), d = std(0x6a5a48);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, 0.26), m); b.position.y = 0.48; const h = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.2), m); h.position.set(0.36, 0.72, 0);
+  const br = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 6), m); br.position.set(0.42, 0.54, 0); br.rotation.z = Math.PI;
+  g.add(b, h, br); for (const z of [-0.07, 0.07]) { const hn = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.18, 6), d); hn.position.set(0.32, 0.92, z); hn.rotation.z = 0.5; g.add(hn); }
+  for (const [x, z] of [[-0.22, 0.09], [0.22, 0.09], [-0.22, -0.09], [0.22, -0.09]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.07), d); l.position.set(x, 0.17, z); g.add(l); }
+  return g;
+}
+const marker = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.36, 4), new THREE.MeshBasicMaterial({ color: GOLD })); marker.rotation.x = Math.PI; gM.add(marker);
+const dGroup = new THREE.Group(); gM.add(dGroup);
+function buildDoors() {
+  clearGroup(dGroup); doors = [];
+  const gap = DWD + 0.35, x0 = -((nD - 1) * gap) / 2;
+  for (let i = 0; i < nD; i++) {
+    const g = new THREE.Group(); g.position.x = x0 + i * gap; dGroup.add(g);
+    const fm = std(0x3a3d52, { roughness: 0.6 });
+    for (const [x, y, w, h] of [[-DWD / 2 - 0.06, DHT / 2, 0.12, DHT + 0.12], [DWD / 2 + 0.06, DHT / 2, 0.12, DHT + 0.12], [0, DHT + 0.06, DWD + 0.24, 0.12]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.24), fm); f.position.set(x, y, 0); f.castShadow = true; g.add(f); }
+    const back = new THREE.Mesh(new THREE.BoxGeometry(DWD + 0.24, DHT + 0.12, 0.06), std(0x2b2f47)); back.position.set(0, DHT / 2, -1.25); g.add(back);
+    const lamp = new THREE.PointLight(0xfff0d0, 2.2, 3.2, 1.5); lamp.position.set(0, DHT - 0.3, -0.35); g.add(lamp);
+    const hinge = new THREE.Group(); hinge.position.set(-DWD / 2, 0, 0.06); g.add(hinge);
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(DWD, DHT, 0.08), std([SKY, PINK, MINT, LILAC, 0xffb27a][i % 5], { roughness: 0.5 })); leaf.position.set(DWD / 2, DHT / 2, 0); leaf.castShadow = true; leaf.userData.door = i; hinge.add(leaf);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), std(GOLD, { metalness: 0.8, roughness: 0.25 })); knob.position.set(DWD - 0.16, DHT / 2, 0.07); hinge.add(knob);
+    const num = textSprite(String(i + 1), "#ffffff", 0.6); num.position.set(DWD / 2, DHT * 0.68, 0.06); hinge.add(num);
+    doors.push({ g, hinge, leaf, open: 0, to: 0, prize: null });
+  }
+  const span = nD * gap; camera.position.set(0, 2.6, Math.max(7.5, span * 1.05) * (narrow() ? 1 : 1)); controls.target.set(0, 1.15, 0); refit(true);
+  newGame();
+}
+function newGame() {
+  car = Math.floor(Math.random() * nD); pick = other = -1; phase = "pick";
+  doors.forEach((d, i) => { d.to = 0; d.open = 0; d.hinge.position.y = 0; if (d.prize) d.g.remove(d.prize); d.prize = i === car ? makeCar() : makeGoat(); d.prize.position.set(0, 0, -0.62); d.prize.rotation.y = -0.5; d.prize.scale.setScalar(1.1); d.g.add(d.prize); });
+  marker.visible = false; say("문 하나를 눌러 고르세요. 한 곳에만 <b>자동차</b>가 있습니다."); swB.style.display = keepB.style.display = nextB.style.display = "none";
+}
+function choose(i) {
+  if (phase === "pick") {
+    pick = i; marker.visible = true;
+    const rest = doors.map((_, k) => k).filter((k) => k !== pick);
+    other = pick === car ? rest[Math.floor(Math.random() * rest.length)] : car;
+    for (const k of rest) if (k !== other) doors[k].to = 1;
+    phase = "decide"; swB.style.display = keepB.style.display = "";
+    say(`사회자가 염소가 있는 문 ${nD - 2}개를 열었습니다. <b>${other + 1}번</b>으로 바꾸겠습니까, <b>${pick + 1}번</b>을 지키겠습니까?`);
+  } else if (phase === "decide" && (i === pick || i === other)) decide(i === other);
+  else if (phase === "done") newGame();
+}
+function record(sw, win) { const a = sw ? st.sw : st.stay; a[0]++; if (win) a[1]++; (sw ? st.hs : st.hk).push(a[1] / a[0]); }
+function decide(sw) {
+  const fin = sw ? other : pick, win = fin === car; pick = fin; record(sw, win);
+  doors.forEach((d) => { d.to = 1; }); phase = "done"; swB.style.display = keepB.style.display = "none"; nextB.style.display = "";
+  say(win ? `🚗 <b>자동차</b>입니다! ${sw ? "바꿔서" : "지켜서"} 이겼습니다.` : `🐐 염소입니다. ${sw ? "바꿔서" : "지켜서"} 졌습니다.`); showM();
+}
+function simulate(sw, n) { for (let k = 0; k < n; k++) { const c = Math.floor(Math.random() * nD), p = Math.floor(Math.random() * nD); record(sw, sw ? p !== c : p === c); } showM(); }
+function showM() {
+  const f = (a) => (a[0] ? `${a[1]} / ${a[0]} (${(a[1] / a[0] * 100).toFixed(1)}%)` : "–");
+  sSw(f(st.sw)); sKeep(f(st.stay)); sTh(`바꾸면 ${nD - 1}/${nD}, 지키면 1/${nD}`);
+  const thin = (h) => { const stp = Math.max(1, Math.floor(h.length / 300)); return h.filter((_, i) => i % stp === 0 || i === h.length - 1).map((v, i, a) => [Math.min(h.length, i * stp + 1), v]); };
+  const xm = Math.max(50, st.hs.length, st.hk.length);
+  drawLines(cvM, [{ c: "#ffd98a", p: thin(st.hs) }, { c: "#8fd0ff", p: thin(st.hk) }], [[(nD - 1) / nD, "rgba(255,217,138,.6)"], [1 / nD, "rgba(143,208,255,.6)"]], xm, "판 수");
+}
+function resetM() { st.sw = [0, 0]; st.stay = [0, 0]; st.hs = []; st.hk = []; showM(); }
+let say, swB, keepB, nextB, sSw, sKeep, sTh, cvM, fastT;
+sect("monty", () => {
+  ui.head("몬티 홀 문제");
+  const msg = ui.note(""); msg.style.cssText = "font-size:14px;color:#eef0f8;min-height:44px;margin:0 0 6px"; say = (h) => { msg.innerHTML = h; };
+  swB = ui.button("바꾼다", () => decide(true), true); keepB = ui.button("지킨다", () => decide(false)); nextB = ui.button("다음 판 ▶", newGame, true);
+  ui.slider("문의 수", 3, 10, 1, nD, (v) => v + "개", (v) => { nD = v; resetM(); buildDoors(); });
+  ui.head("많이 해 보기");
+  ui.button("바꾸기 100판", () => simulate(true, 100)); ui.button("지키기 100판", () => simulate(false, 100));
+  fastT = ui.toggle("둘 다 계속 돌리기", false, (v) => { fast = v; }); ui.button("기록 지우기", () => { fastT.set(false); fast = false; resetM(); });
+  sSw = ui.stat("바꿔서 이긴 판"); sKeep = ui.stat("지켜서 이긴 판"); sTh = ui.stat("이론 확률");
+  ui.note("<b>이긴 비율이 판 수에 따라 변하는 모습</b> (노랑: 바꾸기, 파랑: 지키기)"); cvM = ui.chart();
+  ui.note("처음 고른 문이 맞을 확률은 1/3 입니다. 사회자는 답을 알고 <b>염소 문만</b> 여므로, 처음에 틀렸다면(2/3) 남은 문이 반드시 자동차입니다. 문을 10개로 늘려 보면 더 분명해집니다.");
+});
+
+// ───────── 생일 문제 ─────────
+const MAXS = 70, COLS = 10, MD = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const DAYS = []; MD.forEach((d, m) => { for (let k = 1; k <= d; k++) if (!(m === 1 && k === 29)) DAYS.push([m, k]); });   // 365일
+let studs = [], pairs = 0, firstHit = 0, enter = [], expDots = [], autoFill = false, fillT = 0;
+const used = new Map();
+const pTheory = (n) => { let q = 1; for (let k = 0; k < n; k++) q *= (365 - k) / 365; return 1 - q; };
+const sGroup = new THREE.Group(); gB.add(sGroup);
+const CELL = 0.3, BX0 = -15.5 * CELL, BY0 = 4.9;
+{
+  const board = new THREE.Mesh(new THREE.BoxGeometry(32.6 * CELL, 13.4 * CELL, 0.1), std(0x1b1e2c, { roughness: 0.8 })); board.position.set(0, BY0 - 5.5 * CELL, -5.3); gB.add(board);
+  for (let m = 0; m < 12; m++) { const t = textSprite(m + 1 + "월", "#a9aec6", 0.24); t.position.set(-BX0 + 0.55, BY0 - m * CELL, -5.2); gB.add(t); }
+  const t = textSprite("달력: 학생의 생일에 불이 켜집니다", "#ffd98a", 0.3); t.position.set(0, BY0 + 0.55, -5.2); gB.add(t);
+}
+const cells = new THREE.InstancedMesh(new THREE.BoxGeometry(CELL * 0.82, CELL * 0.82, 0.06), new THREE.MeshBasicMaterial(), 365); gB.add(cells);
+const M4 = new THREE.Matrix4(), COL = new THREE.Color();
+function paintCells() { DAYS.forEach(([m, d], i) => { M4.makeTranslation(BX0 + (d - 1) * CELL, BY0 - m * CELL, -5.22); cells.setMatrixAt(i, M4); const n = used.get(i)?.length || 0; cells.setColorAt(i, COL.set(n >= 2 ? 0xff4f8f : n === 1 ? 0xffd98a : 0x2c3044)); }); cells.instanceMatrix.needsUpdate = true; cells.instanceColor.needsUpdate = true; }
+for (let i = 0; i < MAXS; i++) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, 0.4), std(0x8a6a3c, { roughness: 0.8 })); d.position.set((i % COLS - (COLS - 1) / 2) * 0.95, 0.62, -3.4 + Math.floor(i / COLS) * 0.95 - 0.3); d.receiveShadow = true; gB.add(d); }
+function addStudent(quiet) {
+  if (studs.length >= MAXS) return false;
+  const i = studs.length, day = Math.floor(Math.random() * 365), [m, d] = DAYS[day], g = new THREE.Group();
+  const mat = std(new THREE.Color().setHSL(m / 12, 0.55, 0.6).getHex());
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.3, 4, 10), mat); body.position.y = 0.42; body.castShadow = true;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 10), std(0xf3d2b3, { roughness: 0.8 })); head.position.y = 0.86; g.add(body, head);
+  g.position.set((i % COLS - (COLS - 1) / 2) * 0.95, 0, -3.4 + Math.floor(i / COLS) * 0.95); sGroup.add(g);
+  const s = { g, mat, day, t: quiet ? 1 : 0, hit: false }; studs.push(s); if (!quiet) enter.push(s);
+  const list = used.get(day) || []; pairs += list.length; list.push(s); used.set(day, list);
+  if (list.length >= 2) {
+    if (!firstHit) firstHit = studs.length;
+    for (const x of list) if (!x.hit) { x.hit = true; x.mat.color.set(0xff4f8f); x.mat.emissive.set(0x7a1038); const lb = textSprite(`${m + 1}월 ${d}일`, "#ffd0e0", 0.26); lb.position.y = 1.28; x.g.add(lb); }
+  }
+  return list.length >= 2;
+}
+function clearRoom() { clearGroup(sGroup); studs = []; enter = []; used.clear(); pairs = 0; firstHit = 0; autoFill = false; showB(); }
+function showB() {
+  paintCells(); const n = studs.length;
+  sN(n + "명"); sP(pairs ? pairs + "쌍" : "없음"); sPT(n ? (pTheory(n) * 100).toFixed(1) + "%" : "–"); sF(firstHit ? firstHit + "번째 학생" : "아직 없음");
+  const curve = []; for (let k = 0; k <= MAXS; k++) curve.push([k, pTheory(k)]);
+  drawLines(cvB, [{ c: "#ffd98a", p: curve }, { c: "#ff8fb8", vline: n }, { c: "#8be8b0", dots: true, p: expDots }], [[0.5, "rgba(255,255,255,.35)"]], MAXS, "학생 수");
+}
+function experiment(n) {
+  let hit = 0; const seen = new Uint8Array(365);
+  for (let r = 0; r < 1000; r++) { seen.fill(0); for (let k = 0; k < n; k++) { const d = Math.floor(Math.random() * 365); if (seen[d]) { hit++; break; } seen[d] = 1; } }
+  expDots = expDots.filter(([x]) => x !== n); expDots.push([n, hit / 1000]);
+  sE(`${hit} / 1000 · 이론 ${(pTheory(n) * 100).toFixed(1)}%`); showB();
+}
+let sN, sP, sPT, sF, sE, cvB, expN = 23;
+sect("bday", () => {
+  ui.head("생일 문제");
+  ui.button("한 명 들어오기", () => { addStudent(); showB(); }, true); ui.button("겹칠 때까지", () => { autoFill = true; });
+  ui.button("23명 채우기", () => { clearRoom(); for (let k = 0; k < 23; k++) addStudent(true); showB(); }); ui.button("교실 비우기", clearRoom);
+  sN = ui.stat("교실의 학생"); sP = ui.stat("생일이 같은 쌍"); sF = ui.stat("처음 겹친 때"); sPT = ui.stat("이 인원에서 겹칠 확률");
+  ui.head("교실 1000개로 실험");
+  ui.slider("한 교실의 학생 수", 2, MAXS, 1, expN, (v) => v + "명", (v) => { expN = v; });
+  ui.button("교실 1000개 만들어 세기", () => experiment(expN), true); ui.button("점 지우기", () => { expDots = []; sE("–"); showB(); });
+  sE = ui.stat("겹친 교실");
+  ui.note("<b>학생 수에 따른 겹칠 확률</b> (노랑: 이론, 초록 점: 실험, 분홍 선: 지금 교실)"); cvB = ui.chart();
+  ui.note("365일 가운데 하루가 겹치려면 사람이 많아야 할 것 같지만, <b>23명</b>이면 확률이 50%를 넘습니다. 견주는 것은 사람 수가 아니라 <b>쌍의 수</b>이기 때문입니다. 23명이면 쌍이 253개입니다. 겹치지 않을 확률은 365/365 × 364/365 × 363/365 × … 로 구합니다. (2월 29일은 빼고 모든 날이 고르다고 봅니다.)");
+});
+
+// ───────── 방 바꾸기 · 누르기 ─────────
+function setMode(m) {
+  mode = m; gM.visible = m === "monty"; gB.visible = m === "bday";
+  for (const k in sections) for (const e of sections[k]) e.style.display = k === m ? "" : "none";
+  if (m === "monty") { buildDoors(); showM(); } else { camera.position.set(0, 6.6, 9.6); controls.target.set(0, 1.45, -1.6); refit(true); showB(); }
+  if (m === "monty" && phase !== "decide") swB.style.display = keepB.style.display = "none";
+}
+{
+  const r = el("div", "row"), s = el("select"); for (const [v, t] of [["monty", "몬티 홀: 문을 바꿀까, 지킬까"], ["bday", "생일 문제: 같은 생일이 있을까"]]) { const o = el("option", "", t); o.value = v; s.appendChild(o); }
+  s.addEventListener("change", () => setMode(s.value)); r.appendChild(s); panel.insertBefore(r, panel.children[1]); window.__lab = { setMode: (m) => { s.value = m; setMode(m); }, choose, decide, addStudent: () => { addStudent(); showB(); }, experiment };
+}
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
+canvas.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
+canvas.addEventListener("pointerup", (e) => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || mode !== "monty") return;
+  ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ptr, camera);
+  const h = ray.intersectObjects(doors.map((d) => d.leaf))[0]; if (h) choose(h.object.userData.door); else if (phase === "done") newGame();
+});
+onFrame((dt, t) => {
+  if (mode === "monty") {
+    for (const d of doors) { d.open += (d.to - d.open) * Math.min(1, dt * 6); d.hinge.position.y = d.open * DHT * 0.93; }
+    if (pick >= 0 && doors[pick]) marker.position.set(doors[pick].g.position.x, 0.42 + Math.sin(t * 4) * 0.07, 1.0);
+    if (fast) { simulate(true, 5); simulate(false, 5); }
+  } else {
+    if (autoFill) { fillT -= dt; if (fillT <= 0) { fillT = 0.07; const hit = addStudent(); showB(); if (hit || studs.length >= MAXS) autoFill = false; } }
+    for (const s of enter) { s.t = Math.min(1, s.t + dt * 3); const u = 1 - s.t; s.g.position.y = 2.2 * u * u; s.g.scale.setScalar(0.4 + 0.6 * s.t); }
+    enter = enter.filter((s) => s.t < 1);
+    for (const s of studs) if (s.hit) s.g.position.y = Math.abs(Math.sin(t * 5 + s.day)) * 0.12;
+  }
+});
+setMode("monty");
+
+refit();
+loop();
+</script>
+<script id="gallery-back">(function(){try{
+var emb=window.top!==window,K="fromMathCenter",q=new URLSearchParams(location.search),r=document.referrer||"";
+if(!emb&&(q.has("from")||/math-3d-center/.test(r))){try{sessionStorage.setItem(K,"1")}catch(e){}}
+var on=emb;if(!emb){try{on=sessionStorage.getItem(K)==="1"}catch(e){on=q.has("from")||/math-3d-center/.test(r)}}
+if(!on)return;
+var s=location.pathname.split("/").filter(Boolean)[0]||location.hostname.split(".")[0],a;
+function fs(){return document.fullscreenElement||document.webkitFullscreenElement||null}
+function place(){if(!a)return;var f=fs(),host=(f&&f.appendChild&&!/^(CANVAS|VIDEO|IMG)$/.test(f.tagName))?f:document.body;
+if(a.parentNode!==host)host.appendChild(a);a.style.display=(emb&&!f)?"none":"";}
+function add(){if(document.getElementById("galleryBackBtn"))return;a=document.createElement("a");a.id="galleryBackBtn";
+a.href="https://infgrp.github.io/math-3d-center/#"+s;a.textContent="← 복도로 나가기";
+a.style.cssText="position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483647;padding:9px 18px;border-radius:999px;font:700 14px 'Noto Sans KR',system-ui,sans-serif;color:#0a0d1c;background:#ffb35c;text-decoration:none;box-shadow:0 6px 22px rgba(0,0,0,.5);opacity:.92";
+a.draggable=false;a.title="끌어서 옮길 수 있어요";a.style.touchAction="none";a.style.userSelect="none";a.style.webkitUserSelect="none";a.style.cursor="pointer";
+var P=null,st=null,mv=false,PK="mc.backPos";try{P=JSON.parse(localStorage.getItem(PK))}catch(e){}
+function put(){if(!P||typeof P.x!=="number")return;var w=a.offsetWidth||170,h=a.offsetHeight||38,W=innerWidth,H=innerHeight;
+a.style.left=Math.min(Math.max(P.x*W,w/2+6),Math.max(w/2+6,W-w/2-6))+"px";a.style.top=Math.min(Math.max(P.y*H,h/2+6),Math.max(h/2+6,H-h/2-6))+"px";a.style.transform="translate(-50%,-50%)";}
+a.addEventListener("pointerdown",function(e){if(e.button)return;var r=a.getBoundingClientRect();st={x:e.clientX,y:e.clientY,cx:r.left+r.width/2,cy:r.top+r.height/2,id:e.pointerId};mv=false});
+a.addEventListener("pointermove",function(e){if(!st||e.pointerId!==st.id)return;var dx=e.clientX-st.x,dy=e.clientY-st.y;if(!mv){if(Math.sqrt(dx*dx+dy*dy)<8)return;mv=true;try{a.setPointerCapture(st.id)}catch(x){}}P={x:(st.cx+dx)/innerWidth,y:(st.cy+dy)/innerHeight};put()});
+function end(){if(!st)return;st=null;if(mv){try{localStorage.setItem(PK,JSON.stringify(P))}catch(x){}setTimeout(function(){mv=false},0)}}
+a.addEventListener("pointerup",end);a.addEventListener("pointercancel",end);
+a.addEventListener("click",function(e){if(mv){e.preventDefault();e.stopImmediatePropagation()}},true);
+window.addEventListener("resize",put);
+a.addEventListener("click",function(e){var f=fs();
+if(emb){e.preventDefault();try{if(f)(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}
+try{parent.postMessage({type:"gallery-close-lab"},"*")}catch(x){}}
+else if(f){try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}}});
+place();put();}
+document.addEventListener("fullscreenchange",place);document.addEventListener("webkitfullscreenchange",place);
+if(document.body)add();else document.addEventListener("DOMContentLoaded",add);
+}catch(e){}})();</script>
+</body>
+</html>
